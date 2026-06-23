@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Nouveau mot de passe — BiblioVerse{% endblock %}
+{% block content %}
+<div style="min-height:calc(100vh - 130px);display:flex;align-items:center;justify-content:center;padding:2rem;">
+  <div style="width:100%;max-width:420px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:2.5rem;">
+
+    <div style="text-align:center;margin-bottom:1.75rem;">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:600;margin-bottom:.4rem;">Nouveau mot de passe</h2>
+      <p style="font-size:.85rem;color:var(--dim);">Compte : <strong style="color:var(--aurora);">{{ username }}</strong></p>
+    </div>
+
+    {% if form.errors %}
+      <div class="alert alert-error">
+        {% for f, errs in form.errors.items %}{% for e in errs %}{{ e }}<br>{% endfor %}{% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Nouveau mot de passe</label>
+        {{ form.password }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirmer le mot de passe</label>
+        {{ form.password2 }}
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+        Enregistrer le nouveau mot de passe
+      </button>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

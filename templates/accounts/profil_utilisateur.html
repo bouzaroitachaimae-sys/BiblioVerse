@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}Profil de {{ profile_user.get_full_name|default:profile_user.username }} — BiblioVerse{% endblock %}
+{% block content %}
+<div class="page" style="max-width:900px;">
+
+  <a href="{% url 'liste_utilisateurs' %}" style="font-size:.82rem;color:var(--dim);text-decoration:none;display:inline-block;margin-bottom:1.5rem;">&larr; Liste des utilisateurs</a>
+
+  <!-- Header -->
+  <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:2rem;flex-wrap:wrap;">
+    <div style="width:80px;height:80px;border-radius:50%;overflow:hidden;flex-shrink:0;border:2px solid var(--border);">
+      {% if profile_user.avatar %}
+        <img src="{{ profile_user.avatar.url }}" style="width:100%;height:100%;object-fit:cover;">
+      {% else %}
+        <div style="width:100%;height:100%;background:linear-gradient(135deg,var(--indigo),var(--violet));display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;color:white;">{{ profile_user.username|slice:":2"|upper }}</div>
+      {% endif %}
+    </div>
+    <div>
+      <h1 style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:600;">{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+      <div style="font-size:.85rem;color:var(--dim);">@{{ profile_user.username }} &bull; {{ profile_user.email }}</div>
+      {% if profile_user.phone %}<div style="font-size:.82rem;color:var(--dim);">{{ profile_user.phone }}</div>{% endif %}
+      {% if profile_user.bio %}<div style="font-size:.85rem;color:var(--soft);margin-top:.3rem;">{{ profile_user.bio }}</div>{% endif %}
+      <span class="badge badge-new" style="margin-top:.4rem;">{{ profile_user.get_role_display }}</span>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:.5rem;">
+      <a href="?tab=message" class="btn btn-primary btn-sm">Envoyer un message</a>
+    </div>
+  </div>
+
+  <!-- Stats row -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.75rem;">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;">
+      <div style="font-size:1.5rem;font-weight:700;color:var(--indigo);">{{ rentals.count }}</div>
+      <div style="font-size:.78rem;color:var(--dim);">Emprunts totaux</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;">
+      <div style="font-size:1.5rem;font-weight:700;color:var(--gold);">{{ reviews.count }}</div>
+      <div style="font-size:.78rem;color:var(--dim);">Avis publiés</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center;">
+      <div style="font-size:1.5rem;font-weight:700;color:var(--rose);">{{ rentals|length }}</div>
+      <div style="font-size:.78rem;color:var(--dim);">Livres empruntés</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.5rem;">
+    <a href="?tab=rentals"  style="padding:.6rem 1.1rem;font-size:.875rem;font-weight:500;text-decoration:none;border-bottom:2px solid {% if tab == 'rentals' %}var(--aurora){% else %}transparent{% endif %};color:{% if tab == 'rentals' %}var(--aurora){% else %}var(--dim){% endif %};">Emprunts</a>
+    <a href="?tab=reviews"  style="padding:.6rem 1.1rem;font-size:.875rem;font-weight:500;text-decoration:none;border-bottom:2px solid {% if tab == 'reviews' %}var(--aurora){% else %}transparent{% endif %};color:{% if tab == 'reviews' %}var(--aurora){% else %}var(--dim){% endif %};">Avis</a>
+    <a href="?tab=messages" style="padding:.6rem 1.1rem;font-size:.875rem;font-weight:500;text-decoration:none;border-bottom:2px solid {% if tab == 'messages' %}var(--aurora){% else %}transparent{% endif %};color:{% if tab == 'messages' %}var(--aurora){% else %}var(--dim){% endif %};">Messages envoyés</a>
+    <a href="?tab=message"  style="padding:.6rem 1.1rem;font-size:.875rem;font-weight:500;text-decoration:none;border-bottom:2px solid {% if tab == 'message' %}var(--aurora){% else %}transparent{% endif %};color:{% if tab == 'message' %}var(--aurora){% else %}var(--dim){% endif %};">Envoyer un message</a>
+  </div>
+
+  <!-- Tab: Rentals -->
+  {% if tab == 'rentals' %}
+  {% if rentals %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Livre</th><th>Début</th><th>Fin</th><th>Total</th><th>Statut</th></tr></thead>
+      <tbody>
+        {% for r in rentals %}
+        <tr>
+          <td><a href="{% url 'detail_livre' r.book.pk %}" style="color:var(--starWhite);font-weight:600;text-decoration:none;">{{ r.book.title }}</a></td>
+          <td>{{ r.start_date|date:"d/m/Y" }}</td>
+          <td>{{ r.end_date|date:"d/m/Y" }}</td>
+          <td style="color:var(--aurora);font-weight:600;">{{ r.total_price }} DH</td>
+          <td><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="alert alert-info">Aucun emprunt.</div>{% endif %}
+  {% endif %}
+
+  <!-- Tab: Reviews -->
+  {% if tab == 'reviews' %}
+  {% if reviews %}
+  {% for r in reviews %}
+  <div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:.85rem;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;">
+      <a href="{% url 'detail_livre' r.book.pk %}" style="font-size:.9rem;font-weight:600;color:var(--aurora);text-decoration:none;">{{ r.book.title }}</a>
+      <div style="font-size:.72rem;color:var(--dim);">{{ r.created_at|date:"d M Y" }}</div>
+    </div>
+    <div style="color:var(--gold);font-size:.85rem;margin-bottom:.4rem;">{{ r.rating }}★</div>
+    {% if r.title %}<div style="font-size:.85rem;font-weight:600;margin-bottom:.3rem;">{{ r.title }}</div>{% endif %}
+    <p style="font-size:.82rem;color:var(--soft);line-height:1.55;">{{ r.body }}</p>
+  </div>
+  {% endfor %}
+  {% else %}<div class="alert alert-info">Aucun avis.</div>{% endif %}
+  {% endif %}
+
+  <!-- Tab: Messages sent -->
+  {% if tab == 'messages' %}
+  {% if sent_notifs %}
+  {% for n in sent_notifs %}
+  <div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:.75rem;">
+    <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem;">
+      <span class="badge badge-{% if n.notif_type == 'success' %}active{% elif n.notif_type == 'error' %}late{% elif n.notif_type == 'warning' %}pending{% else %}new{% endif %}">{{ n.get_notif_type_display }}</span>
+      <span style="font-size:.72rem;color:var(--dim);margin-left:auto;">{{ n.created_at|date:"d/m/Y H:i" }}</span>
+    </div>
+    <p style="font-size:.85rem;color:var(--soft);">{{ n.message }}</p>
+    {% if n.reply %}
+    <div style="margin-top:.75rem;padding:.75rem;background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:8px;">
+      <div style="font-size:.72rem;color:var(--aurora);margin-bottom:.3rem;">Réponse de {{ profile_user.get_full_name|default:profile_user.username }} — {{ n.replied_at|date:"d/m/Y H:i" }}</div>
+      <p style="font-size:.83rem;color:var(--soft);">{{ n.reply }}</p>
+    </div>
+    {% else %}
+    <div style="font-size:.72rem;color:var(--dim);margin-top:.5rem;">Pas encore de réponse</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% else %}<div class="alert alert-info">Aucun message envoyé.</div>{% endif %}
+  {% endif %}
+
+  <!-- Tab: Send message -->
+  {% if tab == 'message' %}
+  <div class="card">
+    <div class="section-title">Envoyer un message à {{ profile_user.get_full_name|default:profile_user.username }}</div>
+    <form method="post">
+      {% csrf_token %}
+      {% if msg_form.errors %}<div class="alert alert-error">{% for f,errs in msg_form.errors.items %}{% for e in errs %}{{ e }}<br>{% endfor %}{% endfor %}</div>{% endif %}
+      <div class="form-group"><label class="form-label">Type de notification</label>{{ msg_form.notif_type }}</div>
+      <div class="form-group"><label class="form-label">Message</label>{{ msg_form.message }}</div>
+      <button type="submit" name="send_message" class="btn btn-primary">Envoyer le message</button>
+    </form>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

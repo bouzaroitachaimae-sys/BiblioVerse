@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Catalogue — BiblioVerse{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-header">
+    <div><div class="page-title">Catalogue</div><div class="page-subtitle">{{ total }} livre{{ total|pluralize }} trouvé{{ total|pluralize }}</div></div>
+  </div>
+  <form method="get" style="margin-bottom:1.5rem;">
+    <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;">
+      <input type="text" name="q" value="{{ q }}" placeholder="Titre, auteur..." class="form-control" style="flex:1;min-width:180px;height:40px;">
+      <select name="categorie" class="form-control" style="height:40px;min-width:160px;">
+        <option value="">Toutes les catégories</option>
+        {% for cat in categories %}<option value="{{ cat.slug }}" {% if cat.slug == cat_slug %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}
+      </select>
+      <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--soft);cursor:pointer;padding:.5rem .75rem;background:var(--panel);border:1px solid var(--border);border-radius:8px;height:40px;">
+        <input type="checkbox" name="disponible" value="1" {% if dispo == '1' %}checked{% endif %} style="accent-color:var(--indigo);">Disponibles
+      </label>
+      <button type="submit" class="btn btn-primary" style="height:40px;">Filtrer</button>
+      {% if q or cat_slug or dispo %}<a href="{% url 'catalogue' %}" class="btn btn-secondary" style="height:40px;">Effacer</a>{% endif %}
+    </div>
+  </form>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.5rem;">
+    <a href="{% url 'catalogue' %}{% if q %}?q={{ q }}{% endif %}" style="padding:.35rem .9rem;font-size:.82rem;cursor:pointer;text-decoration:none;border-radius:20px;border:1px solid {% if not cat_slug %}var(--indigo){% else %}var(--border){% endif %};color:{% if not cat_slug %}var(--aurora){% else %}var(--dim){% endif %};">Tous</a>
+    {% for cat in categories %}<a href="?categorie={{ cat.slug }}{% if q %}&q={{ q }}{% endif %}" style="padding:.35rem .9rem;font-size:.82rem;cursor:pointer;text-decoration:none;border-radius:20px;border:1px solid {% if cat.slug == cat_slug %}var(--indigo){% else %}var(--border){% endif %};color:{% if cat.slug == cat_slug %}var(--aurora){% else %}var(--dim){% endif %};">{{ cat.name }}</a>{% endfor %}
+  </div>
+  {% if books %}
+  <div class="books-grid">
+    {% for book in books %}
+    <a href="{% url 'detail_livre' book.pk %}" class="book-card">
+      <div class="book-cover-wrap">{% if book.cover_image %}<img src="{{ book.cover_image.url }}" alt="{{ book.title }}">{% else %}<div class="book-cover-fallback" style="background:var(--panel);color:var(--aurora);">{{ book.title|slice:":2"|upper }}</div>{% endif %}</div>
+      <div class="book-info">
+        <div class="book-title-text">{{ book.title }}</div>
+        <div class="book-author-text">{{ book.author }}</div>
+        <div class="book-meta-row"><span class="book-price-text">{{ book.price_per_day }} DH/j</span><span class="book-stars">{% if book.average_rating %}{{ book.average_rating }}★{% endif %}</span></div>
+        <div style="margin-top:6px;">{% if book.is_available %}<span class="badge badge-available">Disponible</span>{% else %}<span class="badge badge-rented">Emprunté</span>{% endif %}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;color:var(--dim);padding:4rem;">Aucun livre trouvé.</div>
+  {% endif %}
+</div>
+{% endblock %}

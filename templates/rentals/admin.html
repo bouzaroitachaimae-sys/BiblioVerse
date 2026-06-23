@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Administration — BiblioVerse{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-header">
+    <div><div class="page-title">Administration</div><div class="page-subtitle">Gestion des emprunts et réservations</div></div>
+    <a href="{% url 'ajouter_livre' %}" class="btn btn-primary">+ Ajouter un livre</a>
+  </div>
+  <div class="stats-grid" style="margin-bottom:1.5rem;">
+    <div class="stat-card"><div class="stat-value" style="color:var(--indigo);">{{ stats.total }}</div><div class="stat-label">Emprunts totaux</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--green);">{{ stats.active }}</div><div class="stat-label">Actifs</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--rose);">{{ stats.late }}</div><div class="stat-label">En retard</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--gold);">{{ stats.reservations }}</div><div class="stat-label">Réservations</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--teal);">{{ stats.revenue|floatformat:0 }} DH</div><div class="stat-label">Revenus</div></div>
+  </div>
+
+  <div class="section-title">Emprunts en cours</div>
+  <div class="table-wrap" style="margin-bottom:2rem;">
+    <table>
+      <thead><tr><th>Livre</th><th>Utilisateur</th><th>Début</th><th>Fin</th><th>Total</th><th>Statut</th></tr></thead>
+      <tbody>
+        {% for r in rentals %}
+        <tr>
+          <td><a href="{% url 'detail_livre' r.book.pk %}" style="color:var(--starWhite);font-weight:600;text-decoration:none;">{{ r.book.title }}</a></td>
+          <td>{{ r.user.get_full_name|default:r.user.username }}</td>
+          <td>{{ r.start_date|date:"d/m/Y" }}</td>
+          <td>{{ r.end_date|date:"d/m/Y" }}</td>
+          <td style="color:var(--aurora);font-weight:600;">{{ r.total_price }} DH</td>
+          <td><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></td>
+          <td></td>
+        </tr>
+        {% empty %}<tr><td colspan="7" style="text-align:center;color:var(--dim);padding:2rem;">Aucun emprunt.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if reservations %}
+  <div class="section-title">Réservations en attente</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Livre</th><th>Utilisateur</th><th>Retour prévu</th><th>Statut</th><th>Réservé le</th></tr></thead>
+      <tbody>
+        {% for r in reservations %}
+        <tr>
+          <td><a href="{% url 'detail_livre' r.book.pk %}" style="color:var(--starWhite);font-weight:600;text-decoration:none;">{{ r.book.title }}</a></td>
+          <td>{{ r.user.get_full_name|default:r.user.username }}</td>
+          <td style="color:var(--gold);">{% if r.reserved_for_date %}{{ r.reserved_for_date|date:"d/m/Y" }}{% else %}—{% endif %}</td>
+          <td><span class="badge badge-{% if r.status == 'notified' %}notified{% else %}pending{% endif %}">{{ r.get_status_display }}</span></td>
+          <td>{{ r.created_at|date:"d/m/Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

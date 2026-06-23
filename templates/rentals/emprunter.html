@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Emprunter {{ book.title }} — BiblioVerse{% endblock %}
+{% block content %}
+<div class="page" style="max-width:560px;">
+  <a href="{% url 'detail_livre' book.pk %}" style="font-size:.82rem;color:var(--dim);text-decoration:none;margin-bottom:1.5rem;display:inline-block;">&larr; Retour</a>
+  <div class="card">
+    <div style="display:flex;gap:1rem;align-items:center;margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px solid var(--border);">
+      <div style="width:54px;height:74px;border-radius:8px;overflow:hidden;flex-shrink:0;background:var(--panel);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:700;font-size:1.1rem;color:var(--aurora);">
+        {% if book.cover_image %}<img src="{{ book.cover_image.url }}" style="width:100%;height:100%;object-fit:cover;">{% else %}{{ book.title|slice:":2"|upper }}{% endif %}
+      </div>
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:600;">{{ book.title }}</div>
+        <div style="font-size:.85rem;color:var(--dim);">{{ book.author }}</div>
+        <div style="font-size:.85rem;color:var(--teal);font-weight:600;margin-top:3px;">{{ book.price_per_day }} DH / jour</div>
+      </div>
+    </div>
+    <h2 style="font-size:1rem;font-weight:600;margin-bottom:1.25rem;">Choisissez vos dates d'emprunt</h2>
+    {% if form.errors %}<div class="alert alert-error">{% for f,errs in form.errors.items %}{% for e in errs %}{{ e }}<br>{% endfor %}{% endfor %}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+        <div class="form-group"><label class="form-label">Date de début</label>{{ form.start_date }}</div>
+        <div class="form-group"><label class="form-label">Date de retour</label>{{ form.end_date }}</div>
+      </div>
+      <div id="pricePreview" style="background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.2);border-radius:10px;padding:.9rem 1rem;display:none;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+        <div><div id="daysText" style="font-size:.82rem;color:var(--dim);"></div><div style="font-size:.72rem;color:var(--dim);margin-top:2px;">{{ book.price_per_day }} DH × durée</div></div>
+        <div id="totalText" style="font-size:1.2rem;font-weight:700;color:var(--aurora);"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Confirmer l'emprunt</button>
+    </form>
+  </div>
+</div>
+<script>
+  const p={{ book.price_per_day }},s=document.querySelector('[name=start_date]'),e=document.querySelector('[name=end_date]'),pv=document.getElementById('pricePreview'),dt=document.getElementById('daysText'),tt=document.getElementById('totalText');
+  function u(){if(!s.value||!e.value){pv.style.display='none';return;}const d=Math.round((new Date(e.value)-new Date(s.value))/86400000);if(d<=0){pv.style.display='none';return;}dt.textContent=`Durée : ${d} jour${d>1?'s':''}`;tt.textContent=`${(d*p).toFixed(2)} DH`;pv.style.display='flex';}
+  s.addEventListener('change',u);e.addEventListener('change',u);
+</script>
+{% endblock %}

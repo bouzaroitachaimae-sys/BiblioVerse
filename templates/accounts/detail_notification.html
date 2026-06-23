@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Notification — BiblioVerse{% endblock %}
+{% block content %}
+<div class="page" style="max-width:640px;">
+  <a href="{% url 'notifications' %}" style="font-size:.82rem;color:var(--dim);text-decoration:none;display:inline-block;margin-bottom:1.5rem;">&larr; Toutes les notifications</a>
+
+  <div class="card">
+    <!-- Header -->
+    <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--border);">
+      <div style="width:40px;height:40px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+        background:{% if notif.notif_type == 'success' %}rgba(16,185,129,.15){% elif notif.notif_type == 'error' %}rgba(244,63,94,.15){% elif notif.notif_type == 'warning' %}rgba(245,158,11,.15){% else %}rgba(99,102,241,.15){% endif %};
+        color:{% if notif.notif_type == 'success' %}var(--green){% elif notif.notif_type == 'error' %}var(--rose){% elif notif.notif_type == 'warning' %}var(--gold){% else %}var(--aurora){% endif %};">
+        {% if notif.notif_type == 'success' %}✓{% elif notif.notif_type == 'error' %}✕{% elif notif.notif_type == 'warning' %}!{% else %}i{% endif %}
+      </div>
+      <div>
+        <div style="font-size:.9rem;font-weight:600;">
+          {% if notif.sender %}Message de {{ notif.sender.get_full_name|default:notif.sender.username }}{% else %}Notification BiblioVerse{% endif %}
+        </div>
+        <div style="font-size:.75rem;color:var(--dim);">{{ notif.created_at|date:"d/m/Y à H:i" }}</div>
+      </div>
+      <span class="badge {% if notif.notif_type == 'success' %}badge-active{% elif notif.notif_type == 'error' %}badge-late{% elif notif.notif_type == 'warning' %}badge-pending{% else %}badge-new{% endif %}" style="margin-left:auto;">{{ notif.get_notif_type_display }}</span>
+    </div>
+
+    <!-- Message -->
+    <p style="font-size:.95rem;color:var(--soft);line-height:1.7;margin-bottom:1.5rem;">{{ notif.message }}</p>
+
+    <!-- Existing reply -->
+    {% if notif.reply %}
+    <div style="background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:10px;padding:1rem;margin-bottom:1.25rem;">
+      <div style="font-size:.75rem;color:var(--aurora);margin-bottom:.5rem;">Votre réponse — {{ notif.replied_at|date:"d/m/Y H:i" }}</div>
+      <p style="font-size:.88rem;color:var(--soft);">{{ notif.reply }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Reply form — only if has sender and no reply yet -->
+    {% if notif.sender and not notif.reply %}
+    <div style="border-top:1px solid var(--border);padding-top:1.25rem;">
+      <div style="font-size:.9rem;font-weight:600;margin-bottom:.85rem;">Répondre</div>
+      <form method="post">
+        {% csrf_token %}
+        {% if reply_form.errors %}<div class="alert alert-error">{{ reply_form.reply.errors }}</div>{% endif %}
+        <div class="form-group">{{ reply_form.reply }}</div>
+        <button type="submit" class="btn btn-primary">Envoyer la réponse</button>
+      </form>
+    </div>
+    {% elif notif.sender and notif.reply %}
+    <div style="font-size:.8rem;color:var(--dim);text-align:center;">Vous avez déjà répondu à ce message.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

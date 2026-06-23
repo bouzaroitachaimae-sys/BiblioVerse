@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Mon Profil — BiblioVerse{% endblock %}
+{% block content %}
+<div class="page" style="max-width:900px;">
+
+  <!-- Header -->
+  <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:2rem;flex-wrap:wrap;">
+    <div style="width:80px;height:80px;border-radius:50%;overflow:hidden;flex-shrink:0;border:2px solid var(--border);">
+      {% if profile_user.avatar %}
+        <img src="{{ profile_user.avatar.url }}" style="width:100%;height:100%;object-fit:cover;">
+      {% else %}
+        <div style="width:100%;height:100%;background:linear-gradient(135deg,var(--indigo),var(--violet));display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;color:white;">{{ profile_user.username|slice:":2"|upper }}</div>
+      {% endif %}
+    </div>
+    <div>
+      <h1 style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:600;">{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+      <div style="font-size:.85rem;color:var(--dim);">@{{ profile_user.username }}</div>
+      {% if profile_user.bio %}<div style="font-size:.85rem;color:var(--soft);margin-top:.3rem;">{{ profile_user.bio }}</div>{% endif %}
+    </div>
+  </div>
+
+<!-- Tabs -->
+<div style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.5rem;">
+  <a href="?tab=info"      style="padding:.6rem 1.1rem;font-size:.875rem;font-weight:500;text-decoration:none;border-bottom:2px solid {% if tab == 'info' %}var(--aurora){% else %}transparent{% endif %};color:{% if tab == 'info' %}var(--aurora){% else %}var(--dim){% endif %};">Informations</a>
+  {% if not user.is_admin_role %}
+  <a href="?tab=emprunts"  style="padding:.6rem 1.1rem;font-size:.875rem;font-weight:500;text-decoration:none;border-bottom:2px solid {% if tab == 'emprunts' %}var(--aurora){% else %}transparent{% endif %};color:{% if tab == 'emprunts' %}var(--aurora){% else %}var(--dim){% endif %};">Emprunts ({{ rentals.count }})</a>
+  {% endif %}
+  <a href="?tab=reviews"   style="padding:.6rem 1.1rem;font-size:.875rem;font-weight:500;text-decoration:none;border-bottom:2px solid {% if tab == 'reviews' %}var(--aurora){% else %}transparent{% endif %};color:{% if tab == 'reviews' %}var(--aurora){% else %}var(--dim){% endif %};">Avis ({{ reviews.count }})</a>
+  <a href="?tab=password"  style="padding:.6rem 1.1rem;font-size:.875rem;font-weight:500;text-decoration:none;border-bottom:2px solid {% if tab == 'password' %}var(--aurora){% else %}transparent{% endif %};color:{% if tab == 'password' %}var(--aurora){% else %}var(--dim){% endif %};">Sécurité</a>
+</div>
+    <a href="?tab=password"  style="padding:.6rem 1.1rem;font-size:.875rem;font-weight:500;text-decoration:none;border-bottom:2px solid {% if tab == 'password' %}var(--aurora){% else %}transparent{% endif %};color:{% if tab == 'password' %}var(--aurora){% else %}var(--dim){% endif %};">Sécurité</a>
+  </div>
+
+  <!-- Tab: Info -->
+  {% if tab == 'info' %}
+  <div class="card">
+    <div class="section-title">Modifier le profil</div>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if profile_form.errors %}<div class="alert alert-error">{% for f,errs in profile_form.errors.items %}{% for e in errs %}{{ e }}<br>{% endfor %}{% endfor %}</div>{% endif %}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+        <div class="form-group"><label class="form-label">Prénom</label>{{ profile_form.first_name }}</div>
+        <div class="form-group"><label class="form-label">Nom</label>{{ profile_form.last_name }}</div>
+      </div>
+      <div class="form-group"><label class="form-label">Email</label>{{ profile_form.email }}</div>
+      <div class="form-group"><label class="form-label">Téléphone</label>{{ profile_form.phone }}</div>
+      <div class="form-group"><label class="form-label">Bio</label>{{ profile_form.bio }}</div>
+      <div class="form-group"><label class="form-label">Photo de profil</label>{{ profile_form.avatar }}</div>
+      <button type="submit" name="save_profile" class="btn btn-primary">Enregistrer les modifications</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <!-- Tab: Emprunts -->
+  {% if tab == 'emprunts' %}
+  {% if rentals %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Livre</th><th>Début</th><th>Fin</th><th>Total</th><th>Statut</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for r in rentals %}
+        <tr>
+          <td><a href="{% url 'detail_livre' r.book.pk %}" style="color:var(--starWhite);font-weight:600;text-decoration:none;">{{ r.book.title }}</a></td>
+          <td>{{ r.start_date|date:"d/m/Y" }}</td>
+          <td>{{ r.end_date|date:"d/m/Y" }}</td>
+          <td style="color:var(--aurora);font-weight:600;">{{ r.total_price }} DH</td>
+          <td><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></td>
+          <td>{% if r.status != 'returned' %}<a href="{% url 'retourner' r.pk %}" class="btn btn-teal btn-sm">Retourner</a>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="alert alert-info">Aucun emprunt.</div>{% endif %}
+  {% endif %}
+
+  <!-- Tab: Reviews -->
+  {% if tab == 'reviews' %}
+  {% if reviews %}
+  {% for r in reviews %}
+  <div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:.85rem;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;">
+      <a href="{% url 'detail_livre' r.book.pk %}" style="font-size:.9rem;font-weight:600;color:var(--aurora);text-decoration:none;">{{ r.book.title }}</a>
+      <div style="font-size:.72rem;color:var(--dim);">{{ r.created_at|date:"d M Y" }}</div>
+    </div>
+    <div style="color:var(--gold);font-size:.85rem;margin-bottom:.4rem;">{{ r.rating }}★</div>
+    {% if r.title %}<div style="font-size:.85rem;font-weight:600;margin-bottom:.3rem;">{{ r.title }}</div>{% endif %}
+    <p style="font-size:.82rem;color:var(--soft);line-height:1.55;">{{ r.body }}</p>
+  </div>
+  {% endfor %}
+  {% else %}<div class="alert alert-info">Aucun avis publié.</div>{% endif %}
+  {% endif %}
+
+  <!-- Tab: Password -->
+  {% if tab == 'password' %}
+  <div class="card">
+    <div class="section-title">Changer le mot de passe</div>
+    <form method="post">
+      {% csrf_token %}
+      {% if password_form.errors %}<div class="alert alert-error">{% for f,errs in password_form.errors.items %}{% for e in errs %}{{ e }}<br>{% endfor %}{% endfor %}</div>{% endif %}
+      <div class="form-group"><label class="form-label">Mot de passe actuel</label>{{ password_form.old_password }}</div>
+      <div class="form-group"><label class="form-label">Nouveau mot de passe</label>{{ password_form.new_password }}</div>
+      <div class="form-group"><label class="form-label">Confirmer</label>{{ password_form.confirm_password }}</div>
+      <button type="submit" name="change_password" class="btn btn-primary">Changer le mot de passe</button>
+    </form>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

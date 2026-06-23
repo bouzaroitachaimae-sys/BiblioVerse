@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}BiblioVerse — Empruntez. Découvrez. Recommencez.{% endblock %}
+{% block content %}
+<section style="padding:5rem 2rem 3.5rem;text-align:center;">
+  <h1 style="font-family:'Playfair Display',serif;font-size:clamp(2.4rem,5vw,3.8rem);font-weight:600;line-height:1.15;margin-bottom:.75rem;">
+    Bienvenue sur <span style="background:linear-gradient(90deg,var(--aurora),var(--sky),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">BiblioVerse</span>
+  </h1>
+  <p style="font-size:1.05rem;color:var(--soft);margin-bottom:2rem;font-style:italic;">Empruntez. Découvrez. Recommencez.</p>
+  <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+    <a href="{% url 'catalogue' %}" class="btn btn-primary">Explorer le catalogue</a>
+    {% if not user.is_authenticated %}<a href="{% url 'inscription' %}" class="btn btn-secondary">Créer un compte</a>{% endif %}
+  </div>
+</section>
+
+{% if featured %}
+<div class="container">
+  <div class="ticker-section">
+    <div class="ticker-label">Livres populaires du moment</div>
+    <div class="ticker-wrap">
+      <div class="ticker-track">
+        {% for book in featured %}<a href="{% url 'detail_livre' book.pk %}" class="ticker-card">
+          <div class="ticker-cover">{% if book.cover_image %}<img src="{{ book.cover_image.url }}" alt="{{ book.title }}">{% else %}<div class="ticker-cover-fb" style="background:var(--panel);color:var(--aurora);">{{ book.title|slice:":2"|upper }}</div>{% endif %}</div>
+          <div class="ticker-info"><div class="ticker-title">{{ book.title }}</div><div class="ticker-author">{{ book.author }}</div><div class="ticker-stars">{% if book.average_rating %}{{ book.average_rating|floatformat:0 }}★{% else %}—{% endif %}</div></div>
+        </a>{% endfor %}
+        {% for book in featured %}<a href="{% url 'detail_livre' book.pk %}" class="ticker-card">
+          <div class="ticker-cover">{% if book.cover_image %}<img src="{{ book.cover_image.url }}" alt="{{ book.title }}">{% else %}<div class="ticker-cover-fb" style="background:var(--panel);color:var(--aurora);">{{ book.title|slice:":2"|upper }}</div>{% endif %}</div>
+          <div class="ticker-info"><div class="ticker-title">{{ book.title }}</div><div class="ticker-author">{{ book.author }}</div><div class="ticker-stars">{% if book.average_rating %}{{ book.average_rating|floatformat:0 }}★{% else %}—{% endif %}</div></div>
+        </a>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="divider"></div>
+</div>
+{% endif %}
+
+{% if recent %}
+<div class="container" style="margin-bottom:3rem;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+    <div class="section-title" style="margin:0;">Nouveautés</div>
+    <a href="{% url 'catalogue' %}" style="font-size:.8rem;color:var(--aurora);text-decoration:none;">Voir tout</a>
+  </div>
+  <div class="books-grid">
+    {% for book in recent %}
+    <a href="{% url 'detail_livre' book.pk %}" class="book-card">
+      <div class="book-cover-wrap">{% if book.cover_image %}<img src="{{ book.cover_image.url }}" alt="{{ book.title }}">{% else %}<div class="book-cover-fallback" style="background:var(--panel);color:var(--aurora);">{{ book.title|slice:":2"|upper }}</div>{% endif %}</div>
+      <div class="book-info">
+        <div class="book-title-text">{{ book.title }}</div>
+        <div class="book-author-text">{{ book.author }}</div>
+        <div class="book-meta-row"><span class="book-price-text">{{ book.price_per_day }} DH/j</span></div>
+        <div style="margin-top:6px;">{% if book.is_available %}<span class="badge badge-available">Disponible</span>{% else %}<span class="badge badge-rented">Emprunté</span>{% endif %}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

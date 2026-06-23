@@ -1,0 +1,18 @@
+<a href="{% url 'detail_livre' book.pk %}" class="ticker-card">
+  <div class="ticker-cover">
+    {% if book.cover_image %}
+      <img src="{{ book.cover_image.url }}" alt="{{ book.title }}">
+    {% else %}
+      <div class="ticker-cover-fb" style="background:var(--panel);color:var(--aurora);">
+        {{ book.title|slice:":2"|upper }}
+      </div>
+    {% endif %}
+  </div>
+  <div class="ticker-info">
+    <div class="ticker-title">{{ book.title }}</div>
+    <div class="ticker-author">{{ book.author }}</div>
+    <div class="ticker-stars">
+      {% for i in "12345" %}{% if forloop.counter <= book.average_rating %}★{% else %}☆{% endif %}{% endfor %}
+    </div>
+  </div>
+</a>

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord — BiblioVerse{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-header">
+    <div><div class="page-title">Tableau de bord</div><div class="page-subtitle">Bonjour, {{ user.get_full_name|default:user.username }}</div></div>
+    {% if user.is_admin_role %}<span class="badge badge-new" style="padding:.35rem .85rem;font-size:.78rem;border-radius:8px;">Administrateur</span>{% endif %}
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-value" style="color:var(--indigo);">{{ active_count }}</div><div class="stat-label">Emprunts actifs</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--rose);">{{ late_count }}</div><div class="stat-label">En retard</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--gold);">{{ total_spent|floatformat:0 }} DH</div><div class="stat-label">Total dépensé</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--green);">{{ returned_count }}</div><div class="stat-label">Livres retournés</div></div>
+  </div>
+
+  {% if reservations %}
+  <div style="margin-bottom:2rem;">
+    <div class="section-title">Mes réservations en attente</div>
+    {% for r in reservations %}
+    <div style="display:flex;align-items:center;gap:1rem;background:rgba(245,158,11,.05);border:1px solid rgba(245,158,11,.2);border-radius:10px;padding:1rem;margin-bottom:.6rem;">
+      <div style="flex:1;">
+        <div style="font-size:.88rem;font-weight:600;">{{ r.book.title }}</div>
+        <div style="font-size:.75rem;color:var(--dim);margin-top:2px;">{{ r.book.author }}</div>
+        {% if r.reserved_for_date %}<div style="font-size:.78rem;color:var(--gold);margin-top:3px;">Disponible à partir du {{ r.reserved_for_date|date:"d/m/Y" }}</div>{% endif %}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;">
+        <span class="badge badge-{% if r.status == 'notified' %}notified{% else %}pending{% endif %}">{{ r.get_status_display }}</span>
+        {% if r.status == 'notified' %}
+          <a href="{% url 'emprunter' r.book.pk %}" class="btn btn-teal btn-sm">Emprunter maintenant</a>
+        {% endif %}
+        <form method="post" action="{% url 'annuler_reservation' r.pk %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">Annuler</button></form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if notifs %}
+  <div style="margin-bottom:2rem;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <div class="section-title" style="margin:0;">Notifications récentes</div>
+      <a href="{% url 'notifications' %}" style="font-size:.8rem;color:var(--aurora);text-decoration:none;">Tout voir</a>
+    </div>
+    {% for n in notifs|slice:":4" %}
+    <div style="display:flex;gap:.75rem;padding:.85rem 1rem;background:{% if not n.is_read %}rgba(99,102,241,.06){% else %}var(--panel){% endif %};border:1px solid var(--border);border-radius:10px;margin-bottom:.6rem;">
+      <div style="width:8px;height:8px;border-radius:50%;background:{% if not n.is_read %}var(--indigo){% else %}var(--border){% endif %};flex-shrink:0;margin-top:6px;"></div>
+      <div><div style="font-size:.83rem;color:var(--soft);">{{ n.message }}</div><div style="font-size:.72rem;color:var(--dim);margin-top:3px;">{{ n.created_at|timesince }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <div class="section-title" style="margin:0;">Mes emprunts</div>
+      <a href="{% url 'mes_emprunts' %}" style="font-size:.8rem;color:var(--aurora);text-decoration:none;">Voir tout</a>
+    </div>
+    {% for r in rentals|slice:":5" %}
+    <div style="display:flex;align-items:center;gap:1rem;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:.75rem;">
+      <div style="width:42px;height:58px;border-radius:6px;overflow:hidden;flex-shrink:0;background:var(--panel);display:flex;align-items:center;justify-content:center;color:var(--aurora);font-weight:700;font-family:'Playfair Display',serif;font-size:.9rem;">
+        {% if r.book.cover_image %}<img src="{{ r.book.cover_image.url }}" style="width:100%;height:100%;object-fit:cover;">{% else %}{{ r.book.title|slice:":2"|upper }}{% endif %}
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:.88rem;font-weight:600;">{{ r.book.title }}</div>
+        <div style="font-size:.75rem;color:var(--dim);margin-top:2px;">{{ r.start_date|date:"d/m/Y" }} &rarr; {{ r.end_date|date:"d/m/Y" }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:.85rem;font-weight:600;color:var(--aurora);margin-bottom:4px;">{{ r.total_price }} DH</div>
+        <span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span>
+      </div>
+    </div>
+    {% empty %}
+    <div class="alert alert-info">Aucun emprunt. <a href="{% url 'catalogue' %}" style="color:var(--aurora);">Explorez le catalogue !</a></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

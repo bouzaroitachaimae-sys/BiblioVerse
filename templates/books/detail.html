@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}{{ book.title }} — BiblioVerse{% endblock %}
+{% block content %}
+<div class="page" style="max-width:900px;">
+  <a href="{% url 'catalogue' %}" style="font-size:.82rem;color:var(--dim);text-decoration:none;display:inline-block;margin-bottom:1.5rem;">&larr; Retour au catalogue</a>
+
+  <div style="display:flex;gap:2rem;align-items:flex-start;margin-bottom:2rem;flex-wrap:wrap;">
+    <!-- Cover -->
+    <div style="width:160px;height:220px;border-radius:14px;overflow:hidden;flex-shrink:0;border:1px solid var(--border);">
+      {% if book.cover_image %}<img src="{{ book.cover_image.url }}" alt="{{ book.title }}" style="width:100%;height:100%;object-fit:cover;">
+      {% else %}<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--panel);color:var(--aurora);font-family:'Playfair Display',serif;font-weight:700;font-size:2.8rem;letter-spacing:-3px;">{{ book.title|slice:":2"|upper }}</div>{% endif %}
+    </div>
+
+    <!-- Info -->
+    <div style="flex:1;min-width:220px;">
+      <h1 style="font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:600;line-height:1.2;margin-bottom:.5rem;">{{ book.title }}</h1>
+      <p style="color:var(--dim);font-size:.95rem;margin-bottom:.75rem;">{{ book.author }}</p>
+
+      {% if book.average_rating %}
+      <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;">
+        <span style="color:var(--gold);font-size:1.1rem;">{{ book.average_rating }}★</span>
+        <span style="font-size:.85rem;color:var(--dim);">{{ book.average_rating }}/5 &bull; {{ book.review_count }} avis</span>
+      </div>
+      {% endif %}
+
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;">
+        {% if book.category %}<span class="badge badge-new">{{ book.category.name }}</span>{% endif %}
+        {% if book.is_available %}<span class="badge badge-available">Disponible</span>{% else %}<span class="badge badge-rented">Emprunté</span>{% endif %}
+      </div>
+
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1.25rem;">
+        {% if book.pages %}<div style="background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:.35rem .7rem;font-size:.78rem;color:var(--soft);"><span style="color:var(--aurora);font-weight:600;">{{ book.pages }}</span> pages</div>{% endif %}
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:.35rem .7rem;font-size:.78rem;color:var(--soft);">{{ book.language }}</div>
+        {% if book.isbn %}<div style="background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:.35rem .7rem;font-size:.78rem;color:var(--soft);">ISBN : {{ book.isbn }}</div>{% endif %}
+      </div>
+
+      <!-- Price -->
+      <div style="background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.2);border-radius:10px;padding:1rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:.85rem;color:var(--dim);">Tarif journalier</div>
+        <div style="font-size:1.4rem;font-weight:700;color:var(--aurora);">{{ book.price_per_day }} DH / jour</div>
+      </div>
+
+      {% if book.is_available %}
+        {% if user.is_authenticated and not user.is_admin_role %}
+          <a href="{% url 'emprunter' book.pk %}" class="btn btn-primary" style="width:100%;justify-content:center;">Emprunter ce livre</a>
+        {% elif not user.is_authenticated %}
+          <a href="{% url 'connexion' %}?next={% url 'emprunter' book.pk %}" class="btn btn-primary" style="width:100%;justify-content:center;">Connectez-vous pour emprunter</a>
+        {% endif %}
+
+      {% else %}
+        <div style="background:rgba(244,63,94,.06);border:1px solid rgba(244,63,94,.2);border-radius:12px;padding:1.1rem;margin-bottom:1rem;">
+          <div style="font-size:.85rem;font-weight:600;color:var(--rose);margin-bottom:.5rem;">Ce livre est actuellement emprunté</div>
+          {% if active_rental %}
+            <div style="display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:var(--soft);">
+              <span>Retour prévu le</span>
+              <span style="font-weight:600;color:var(--gold);font-size:.95rem;">{{ active_rental.end_date|date:"d/m/Y" }}</span>
+            </div>
+            <div style="font-size:.75rem;color:var(--dim);margin-top:3px;">dans {{ active_rental.end_date|timeuntil }}</div>
+          {% endif %}
+          {% if reservations_count > 0 %}
+            <div style="font-size:.78rem;color:var(--dim);margin-top:.6rem;">{{ reservations_count }} personne{{ reservations_count|pluralize }} en file d'attente</div>
+          {% endif %}
+        </div>
+
+        {% if user.is_authenticated and not user.is_admin_role %}
+          {% if user_reservation %}
+            <div class="alert alert-info" style="margin-bottom:.75rem;">Vous êtes en file d'attente. Vous serez notifié dès que le livre sera disponible.</div>
+            <form method="post" action="{% url 'annuler_reservation' user_reservation.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger" style="width:100%;justify-content:center;">Annuler ma réservation</button>
+            </form>
+          {% else %}
+            <a href="{% url 'reserver' book.pk %}" class="btn btn-gold" style="width:100%;justify-content:center;">Réserver — être notifié à la disponibilité</a>
+          {% endif %}
+        {% elif not user.is_authenticated %}
+          <a href="{% url 'connexion' %}?next={% url 'reserver' book.pk %}" class="btn btn-gold" style="width:100%;justify-content:center;">Connectez-vous pour réserver</a>
+        {% endif %}
+      {% endif %}
+
+      {% if user.is_admin_role %}
+        <div style="display:flex;gap:.5rem;margin-top:.75rem;">
+          <a href="{% url 'modifier_livre' book.pk %}" class="btn btn-secondary btn-sm">Modifier</a>
+          <a href="{% url 'supprimer_livre' book.pk %}" class="btn btn-danger btn-sm">Supprimer</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if book.description %}
+  <div class="card" style="margin-bottom:2rem;">
+    <div class="section-title">Description</div>
+    <p style="font-size:.9rem;color:var(--soft);line-height:1.7;">{{ book.description }}</p>
+  </div>
+  {% endif %}
+
+  <!-- Reviews -->
+  <div style="margin-bottom:2rem;">
+    <div class="section-title">Avis des lecteurs ({{ book.review_count }})</div>
+
+    {% if reviews %}
+    <div style="display:flex;gap:1.5rem;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.25rem;flex-wrap:wrap;">
+      <div style="text-align:center;min-width:70px;">
+        <div style="font-size:2.5rem;font-weight:700;color:var(--gold);line-height:1;">{{ book.average_rating }}</div>
+        <div style="color:var(--gold);font-size:.9rem;margin:3px 0;">{{ book.average_rating }}★</div>
+        <div style="font-size:.72rem;color:var(--dim);">{{ book.review_count }} avis</div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% for review in reviews %}
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:.85rem;">
+      <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem;">
+        <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--indigo),var(--aurora));display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:white;">{{ review.user.username|slice:":2"|upper }}</div>
+        <div style="font-size:.85rem;font-weight:600;">{{ review.user.get_full_name|default:review.user.username }}</div>
+        <div style="font-size:.72rem;color:var(--dim);margin-left:auto;">{{ review.created_at|date:"d M Y" }}</div>
+      </div>
+      <div style="color:var(--gold);font-size:.8rem;margin-bottom:.4rem;">{{ review.rating }}★</div>
+      {% if review.title %}<div style="font-size:.85rem;font-weight:600;margin-bottom:.3rem;">{{ review.title }}</div>{% endif %}
+      <p style="font-size:.82rem;color:var(--soft);line-height:1.55;">{{ review.body }}</p>
+      {% if user.is_authenticated and review.user == user %}
+      <div style="display:flex;gap:.5rem;margin-top:.75rem;">
+        <a href="{% url 'modifier_review' review.pk %}" class="btn btn-secondary btn-sm">Modifier</a>
+        <a href="{% url 'supprimer_review' review.pk %}" class="btn btn-danger btn-sm">Supprimer</a>
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div style="text-align:center;color:var(--dim);padding:2rem;font-size:.85rem;">Aucun avis. Soyez le premier !</div>
+    {% endfor %}
+
+    {% if user.is_authenticated and not user_review %}
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-top:1rem;">
+      <div class="section-title">Laisser un avis</div>
+      <form method="post">
+        {% csrf_token %}
+        {% if review_form.errors %}<div class="alert alert-error">{% for f,errs in review_form.errors.items %}{% for e in errs %}{{ e }}<br>{% endfor %}{% endfor %}</div>{% endif %}
+        <div class="form-group"><label class="form-label">Note</label>{{ review_form.rating }}</div>
+        <div class="form-group"><label class="form-label">Titre</label>{{ review_form.title }}</div>
+        <div class="form-group"><label class="form-label">Commentaire</label>{{ review_form.body }}</div>
+        <button type="submit" name="review_submit" class="btn btn-primary" style="width:100%;justify-content:center;">Publier l'avis</button>
+      </form>
+    </div>
+    {% elif user_review %}
+      <div class="alert alert-info">Vous avez déjà laissé un avis pour ce livre.</div>
+    {% elif not user.is_authenticated %}
+      <div class="alert alert-info"><a href="{% url 'connexion' %}" style="color:var(--aurora);">Connectez-vous</a> pour laisser un avis.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

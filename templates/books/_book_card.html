@@ -1,0 +1,36 @@
+{% load static %}
+{% with colors="1A1040,7C3AED;0A2540,38BDF8;0D2B1A,10B981;2A0A1A,F43F5E;1A1500,F59E0B;0D1A2E,6366F1;1A0D2E,A78BFA;001A1A,2DD4BF" %}
+{% with idx=forloop.counter0|default:book.pk %}
+<a href="{% url 'detail_livre' book.pk %}" class="book-card">
+  <div class="book-cover-wrap">
+    {% if book.cover_image %}
+      <img src="{{ book.cover_image.url }}" alt="{{ book.title }}">
+    {% else %}
+      {% with bg_colors="1A1040;0A2540;0D2B1A;2A0A1A;1A1500;0D1A2E;1A0D2E;001A1A" fg_colors="7C3AED;38BDF8;10B981;F43F5E;F59E0B;6366F1;A78BFA;2DD4BF" %}
+      {% with bg=bg_colors|make_list %}
+      <div class="book-cover-fallback" style="background:#{{ book.pk|add:'0'|default:'1A1040' }};color:var(--aurora);">
+        {{ book.title|slice:":2"|upper }}
+      </div>
+      {% endwith %}{% endwith %}
+    {% endif %}
+  </div>
+  <div class="book-info">
+    {% if book.pk|divisibleby:3 %}<span class="badge badge-new" style="margin-bottom:5px;">Nouveau</span>{% endif %}
+    <div class="book-title-text">{{ book.title }}</div>
+    <div class="book-author-text">{{ book.author }}</div>
+    <div class="book-meta-row">
+      <span class="book-price-text">{{ book.price_per_day }} DH/j</span>
+      <span class="book-stars">
+        {% for i in "12345" %}{% if forloop.counter <= book.average_rating %}★{% else %}☆{% endif %}{% endfor %}
+      </span>
+    </div>
+    <div style="margin-top:6px;">
+      {% if book.is_available %}
+        <span class="badge badge-available">Disponible</span>
+      {% else %}
+        <span class="badge badge-rented">Emprunté</span>
+      {% endif %}
+    </div>
+  </div>
+</a>
+{% endwith %}{% endwith %}
